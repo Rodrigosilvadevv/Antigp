@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreio de Pedido | Status</title>
+    <style>
+        :root {
+            --primary: #00701e;
+            --gray: #e2e8f0;
+            --text: #1e293b;
+            --success: #006826;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 500px;
+            position: relative; 
+        }
+
+        .btn-voltar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-voltar:hover {
+            color: var(--primary);
+            transform: translateX(-3px);
+        }
+
+        h2 { text-align: center; color: var(--text); margin-bottom: 30px; margin-top: 10px; }
+        .stepper {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+            display: none; 
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--gray);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .step.active .step-icon { background: var(--primary); }
+        .step.completed .step-icon { background: var(--success); }
+        .step-label { font-size: 10px; color: #64748b; text-align: center; font-weight: 500; }
+
+        .stepper::before {
+            content: "";
+            position: absolute;
+            top: 15px;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background: var(--gray);
+            z-index: 0;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid var(--gray);
+            border-radius: 10px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #235800; }
+
+        .footer-info {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <a href="index.html" class="btn-voltar">
+        ← <span style="font-size: 0.9rem;">Voltar</span>
+    </a>
+
+    <h2>Acompanhar Pedido</h2>
+    
+    <div id="tracking-area">
+        <input type="text" id="codigo" placeholder="Digite seu código de rastreio">
+        <button onclick="simularRastreio()">Consultar Status</button>
+    </div>
+
+    <div class="stepper" id="stepper">
+        <div class="step completed">
+            <div class="step-icon">✓</div>
+            <div class="step-label">Pagamento</div>
+        </div>
+        <div class="step completed">
+            <div class="step-icon">✓</div>
+            <div class="step-label">Separação</div>
+        </div>
+        <div class="step active">
+            <div class="step-icon">3</div>
+            <div class="step-label">Enviado</div>
+        </div>
+        <div class="step">
+            <div class="step-icon">4</div>
+            <div class="step-label">Entregue</div>
+        </div>
+    </div>
+
+    <div class="footer-info" id="status-msg">
+        Insira o código enviado para o seu e-mail e whatsapp.
+    </div>
+</div>
+
+<script>
+    function simularRastreio() {
+        const codigoInput = document.getElementById('codigo').value.trim().toUpperCase();
+        const stepper = document.getElementById('stepper');
+        const msg = document.getElementById('status-msg');
+
+        const pedidosExistentes = JSON.parse(localStorage.getItem('banco_pedidos')) || [];
+
+        if (!codigoInput) {
+            alert("Por favor, informe o código.");
+            return;
+        }
+        if (pedidosExistentes.includes(codigoInput)) {
+            stepper.style.display = "flex";
+            msg.style.color = "green";
+            msg.innerHTML = "🎯 Código identificado! Redirecionando...";
+
+            let url = "";
+            if (/[A-Z]{2}[0-9]{9}[A-Z]{2}/.test(codigoInput)) {
+                url = `https://rastreamento.correios.com.br/app/index.php?codigo=${codigoInput}`;
+            } else {
+                url = `https://www.jadlog.com.br/siteInstitucional/tracking.jad?tracking=${codigoInput}`;
+            }
+
+            setTimeout(() => {
+                window.open(url, '_blank');
+            }, 2000);
+        } else {
+            stepper.style.display = "none";
+            msg.style.color = "red";
+            msg.innerHTML = "❌ Erro: Este código de pedido não existe em nosso sistema.";
+        }
+    }
+</script>
+
+</body>
+</html>
